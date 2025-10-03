@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Personal To-Do List App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      margin: 20px;
+    }
+    .container {
+      max-width: 500px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0px 2px 8px rgba(0,0,0,0.2);
+    }
+    h2 {
+      text-align: center;
+    }
+    input, select, button {
+      padding: 10px;
+      margin: 5px 0;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      background: #eee;
+      padding: 10px;
+      margin: 5px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-radius: 5px;
+    }
+    .btn {
+      margin-left: 5px;
+      cursor: pointer;
+      border: none;
+      padding: 5px 8px;
+      border-radius: 4px;
+    }
+    .edit { background: #ffc107; }
+    .delete { background: #dc3545; color: #fff; }
+    .save { background: #28a745; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Personal To-Do List</h2>
+    
+    <input type="text" id="taskInput" placeholder="Enter task description">
+    <select id="priority">
+      <option value="Low">Low Priority</option>
+      <option value="Medium">Medium Priority</option>
+      <option value="High">High Priority</option>
+    </select>
+    <button id="addBtn">Add Task</button>
+
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+    const taskInput = document.getElementById("taskInput");
+    const prioritySelect = document.getElementById("priority");
+    const addBtn = document.getElementById("addBtn");
+    const taskList = document.getElementById("taskList");
+
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    // Load tasks on page load
+    window.onload = () => {
+      renderTasks();
+      // Restore edit mode if sessionStorage has editingTask
+      const editingTaskId = sessionStorage.getItem("editingTask");
+      if (editingTaskId) highlightEditing(editingTaskId);
+    };
+
+    // Render tasks
+    function renderTasks() {
+      taskList.innerHTML = "";
+      tasks.forEach((task, index) => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <span>${task.desc} <em>(${task.priority})</em></span>
+          <div>
+            <button class="btn edit">Edit</button>
+            <button class="btn delete">Delete</button>
+          </div>
+        `;
+        
+        // Edit
+        li.querySelector(".edit").addEventListener("click", () => editTask(index, li));
+        // Delete
+        li.querySelector(".delete").addEventListener("click", () => deleteTask(index));
+        
+        taskList.appendChild(li);
+      });
+    }
+
+    // Add Task
+    addBtn.addEventListener("click", () => {
+      const desc = taskInput.value.trim();
+      const priority = prioritySelect.value;
+
+      if (!desc) return alert("Please enter a task!");
+
+      const editingTaskId = sessionStorage.getItem("editingTask");
+
+      if (editingTaskId !== null) {
+        // Update existing task
+        tasks[editingTaskId] = { desc, priority };
+        sessionStorage.removeItem("editingTask");
+      } else {
+        // Add new task
+        tasks.push({ desc, priority });
+      }
+
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+      renderTasks();
+      taskInput.value = "";
+    });
+
+    // Edit Task
+    function editTask(index, li) {
+      taskInput.value = tasks[index].desc;
+      prioritySelect.value = tasks[index].priority;
+      sessionStorage.setItem("editingTask", index);
+
+      highlightEditing(index);
+    }
+
+    // Highlight editing task
+    function highlightEditing(index) {
+      [...taskList.children].forEach((li, i) => {
+        li.style.background = i == index ? "#d1ecf1" : "#eee";
+      });
+    }
+
+    // Delete Task
+    function deleteTask(index) {
+      tasks.splice(index, 1);
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+      sessionStorage.removeItem("editingTask");
+      renderTasks();
+    }
+  </script>
+</body>
+</html>
